@@ -91,7 +91,7 @@ export class Game {
     }
 
     this.player.update(dt, this.input);
-    this._updateCentrifugeArms(dt);
+    const armDelta = this._updateCentrifugeArms(dt);
 
     // Spawn energy orbs
     this.orbTimer -= dt;
@@ -119,6 +119,10 @@ export class Game {
 
     for (const entity of this.entities) {
       entity.update(dt);
+      if (entity.type === "orb") {
+        // Ores respond smoothly to the centrifuge's rotation
+        entity.angle = (entity.angle + armDelta * 0.65) % (Math.PI * 2);
+      }
 
       // Check if an ore on the outermost ring reaches its matching outer collector
       if (entity.type === "orb" && entity.ore && entity.ringIndex === outerRingIndex) {
@@ -191,7 +195,7 @@ export class Game {
       -CONFIG.ARM_MAX_SPEED,
       Math.min(CONFIG.ARM_MAX_SPEED, this.armVelocity)
     );
-    this.armAngle += this.armVelocity * dt;
+    let armDelta = this.armVelocity * dt;
 
     // Mouse drag control around the center
     if (this.input.pointerDown) {
@@ -211,8 +215,11 @@ export class Game {
         -CONFIG.ARM_MOUSE_MAX_STEP,
         Math.min(CONFIG.ARM_MOUSE_MAX_STEP, delta)
       );
-      this.armAngle += delta;
+      armDelta += delta;
     }
+
+    this.armAngle = (this.armAngle + armDelta) % (Math.PI * 2);
+    return armDelta;
   }
 
   _spawnEntity(type) {
