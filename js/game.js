@@ -29,6 +29,10 @@ export class Game {
     this.state = GAME_STATE.TITLE;
     this.score = 0;
     this.level = 1;
+    this.maxUnlockedLevel = Math.min(
+      5,
+      Math.max(1, Number(localStorage.getItem("g1519_max_level")) || 1)
+    );
     this.levelTimer = CONFIG.LEVEL_DURATION;
     this.collectedOres = 0;
     this.targetOres = CONFIG.LEVEL_TARGET_ORES;
@@ -325,6 +329,13 @@ export class Game {
               this.lastBonus = timeBonus + accuracyBonus;
               this.score += this.lastBonus;
               this.sound.playLevelComplete();
+              if (this.level < 5 && this.level + 1 > this.maxUnlockedLevel) {
+                this.maxUnlockedLevel = this.level + 1;
+                localStorage.setItem(
+                  "g1519_max_level",
+                  String(this.maxUnlockedLevel)
+                );
+              }
               this.state =
                 this.level >= 5 ? GAME_STATE.VICTORY : GAME_STATE.LEVEL_COMPLETE;
             }
@@ -705,6 +716,13 @@ export class Game {
     const isPlaying = this.state === GAME_STATE.PLAYING;
     this.hud.root.classList.toggle("hidden", !isPlaying);
     this.overlay.root.classList.toggle("hidden", isPlaying);
+
+    if (this.overlay.levelPicks) {
+      this.overlay.levelPicks.forEach((btn) => {
+        const lvl = Number(btn.dataset.level) || 1;
+        btn.disabled = lvl > this.maxUnlockedLevel;
+      });
+    }
     if (this.hud.hint) {
       const isWarning = isPlaying && this.modeTimer <= 2.5;
       const showHint = isWarning || (isPlaying && this.level >= 1 && this.level <= 4);
