@@ -6,6 +6,7 @@ const GAME_STATE = {
   TITLE: "TITLE",
   PLAYING: "PLAYING",
   LEVEL_COMPLETE: "LEVEL_COMPLETE",
+  VICTORY: "VICTORY",
   GAME_OVER: "GAME_OVER",
 };
 
@@ -51,7 +52,14 @@ export class Game {
     this.input.init();
 
     this.overlay.startBtn.addEventListener("click", () => {
-      if (this.state === GAME_STATE.LEVEL_COMPLETE) {
+      if (this.state === GAME_STATE.VICTORY) {
+      this.overlay.title.textContent = "ORREY MASTERED — VICTORY!";
+      this.overlay.subtitle.textContent =
+        "You separated all ores across all 5 levels of G1519: Orrey Centrifuge.";
+      this.overlay.stats.classList.remove("hidden");
+      this.overlay.finalScore.textContent = String(this.score);
+      this.overlay.startBtn.textContent = "PLAY AGAIN";
+    } else if (this.state === GAME_STATE.LEVEL_COMPLETE) {
         this.startNextLevel();
       } else {
         this.startNewRun();
@@ -119,8 +127,32 @@ export class Game {
     this.corePulse += dt * 2.5;
 
     if (this.state !== GAME_STATE.PLAYING) {
+      if (this.state === GAME_STATE.VICTORY) {
+        if (Math.random() < 0.25) {
+          const ore =
+            CONFIG.ORE_TYPES[Math.floor(Math.random() * CONFIG.ORE_TYPES.length)];
+          const a = Math.random() * Math.PI * 2;
+          const r = 60 + Math.random() * 220;
+          this.effects.push({
+            x: this.cx + Math.cos(a) * r,
+            y: this.cy + Math.sin(a) * r,
+            color: ore.color,
+            life: 0.9,
+            maxLife: 0.9,
+          });
+        }
+        for (const fx of this.effects) fx.life -= dt;
+        this.effects = this.effects.filter((fx) => fx.life > 0);
+      }
       if (this.input.wasPressed("Space")) {
-        if (this.state === GAME_STATE.LEVEL_COMPLETE) {
+        if (this.state === GAME_STATE.VICTORY) {
+      this.overlay.title.textContent = "ORREY MASTERED — VICTORY!";
+      this.overlay.subtitle.textContent =
+        "You separated all ores across all 5 levels of G1519: Orrey Centrifuge.";
+      this.overlay.stats.classList.remove("hidden");
+      this.overlay.finalScore.textContent = String(this.score);
+      this.overlay.startBtn.textContent = "PLAY AGAIN";
+    } else if (this.state === GAME_STATE.LEVEL_COMPLETE) {
           this.startNextLevel();
         } else {
           this.startNewRun();
@@ -206,7 +238,8 @@ export class Game {
             const cy = this.cy + Math.sin(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
             this.effects.push({ x: cx, y: cy, color: entity.ore.color, life: 0.55, maxLife: 0.55 });
             if (this.collectedOres >= this.targetOres) {
-              this.state = GAME_STATE.LEVEL_COMPLETE;
+              this.state =
+                this.level >= 5 ? GAME_STATE.VICTORY : GAME_STATE.LEVEL_COMPLETE;
             }
             continue;
           }
@@ -617,7 +650,14 @@ export class Game {
     this.hud.ores.textContent = `${this.collectedOres}/${this.targetOres}`;
     this.hud.integrity.textContent = `${this.player.integrity}%`;
 
-    if (this.state === GAME_STATE.LEVEL_COMPLETE) {
+    if (this.state === GAME_STATE.VICTORY) {
+      this.overlay.title.textContent = "ORREY MASTERED — VICTORY!";
+      this.overlay.subtitle.textContent =
+        "You separated all ores across all 5 levels of G1519: Orrey Centrifuge.";
+      this.overlay.stats.classList.remove("hidden");
+      this.overlay.finalScore.textContent = String(this.score);
+      this.overlay.startBtn.textContent = "PLAY AGAIN";
+    } else if (this.state === GAME_STATE.LEVEL_COMPLETE) {
       this.overlay.title.textContent = `LEVEL ${this.level} COMPLETE`;
       this.overlay.subtitle.textContent =
         "All required ores were separated into their matching collectors.";
