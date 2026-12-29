@@ -18,6 +18,7 @@ export class Game {
     this.input = new InputManager(canvas);
     this.player = new PlayerPod();
     this.entities = [];
+    this.effects = [];
     this.stars = [];
 
     this.state = GAME_STATE.TITLE;
@@ -52,6 +53,7 @@ export class Game {
   startNewRun() {
     this.player.reset();
     this.entities = [];
+    this.effects = [];
     this.score = 0;
     this.orbTimer = 0.4;
     this.hazardTimer = 1.0;
@@ -113,8 +115,29 @@ export class Game {
 
     // Update entities & check collisions
     const playerPos = this.player.getPosition(this.cx, this.cy);
+    const outerRingIndex = CONFIG.RING_RADII.length - 1;
+
     for (const entity of this.entities) {
       entity.update(dt);
+
+      // Check if an ore on the outermost ring reaches its matching outer collector
+      if (entity.type === "orb" && entity.ore && entity.ringIndex === outerRingIndex) {
+        const oreIndex = CONFIG.ORE_TYPES.findIndex((o) => o.id === entity.ore.id);
+        const collectorAngle = (oreIndex * Math.PI * 2) / CONFIG.ORE_TYPES.length;
+        let diff = entity.angle - collectorAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+
+        if (Math.abs(diff) <= CONFIG.COLLECTOR_ARC_HALF) {
+          entity.alive = false;
+          this.score += entity.ore.score * 2;
+          const cx = this.cx + Math.cos(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
+          const cy = this.cy + Math.sin(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
+          this.effects.push({ x: cx, y: cy, color: entity.ore.color, life: 0.55, maxLife: 0.55 });
+          continue;
+        }
+      }
+
       const pos = entity.getPosition(this.cx, this.cy);
       const dx = pos.x - playerPos.x;
       const dy = pos.y - playerPos.y;
@@ -139,6 +162,10 @@ export class Game {
     }
 
     this.entities = this.entities.filter((e) => e.alive);
+    for (const fx of this.effects) {
+      fx.life -= dt;
+    }
+    this.effects = this.effects.filter((fx) => fx.life > 0);
     this._syncUI();
   }
 
@@ -253,6 +280,9 @@ export class Game {
       ctx.stroke();
     });
 
+    // 4.5 Outer collector rings for separated ores
+    this._drawOuterCollectors(ctx);
+
     // 5. Central mechanical centrifuge
     this._drawCentralCentrifuge(ctx);
 
@@ -262,6 +292,47 @@ export class Game {
         entity.draw(ctx, this.cx, this.cy);
       }
       this.player.draw(ctx, this.cx, this.cy);
+      this._drawSuccessEffects(ctx);
+    }
+  }
+
+  _drawOuterCollectors(ctx) {
+    CONFIG.ORE_TYPES.forEach((ore, index) => {
+      const angle = (index * Math.PI * 2) / CONFIG.ORE_TYPES.length;
+      const startA = angle - CONFIG.COLLECTOR_ARC_HALF;
+      const endA = angle + CONFIG.COLLECTOR_ARC_HALF;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(this.cx, this.cy, CONFIG.COLLECTOR_RADIUS, startA, endA);
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = ore.color;
+      ctx.stroke();
+
+      // Collector node indicator
+      const nx = this.cx + Math.cos(angle) * CONFIG.COLLECTOR_RADIUS;
+      const ny = this.cy + Math.sin(angle) * CONFIG.COLLECTOR_RADIUS;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 7, 0, Math.PI * 2);
+      ctx.fillStyle = ore.rim;
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  _drawSuccessEffects(ctx) {
+    for (const fx of this.effects) {
+      const t = 1 - fx.life / fx.maxLife;
+      const radius = 12 + t * 34;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - t);
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = fx.color;
+      ctx.stroke();
+      ctx.restore();
     }
   }
 

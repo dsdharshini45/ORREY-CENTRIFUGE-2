@@ -35,6 +35,9 @@ export const CONFIG = {
     { id: "crimson", color: "#ff6ec7", rim: "#ffe3f4", shape: "circle", score: 200 },
   ],
 
+  COLLECTOR_RADIUS: 303,
+  COLLECTOR_ARC_HALF: 0.24, // radians half-width for matching
+
   // Visual palette (Steampunk Celestial)
   COLORS: {
     bgInner: "#121a30",
