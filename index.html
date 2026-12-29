@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1519: ORREY CENTRIFUGE</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" width="900" height="700"></canvas>
+
+    <!-- HUD Overlay -->
+    <div id="hud" class="hidden">
+      <div class="hud-item">
+        <span class="hud-label">SCORE</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">RING</span>
+        <span id="hud-ring" class="hud-value">2</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">INTEGRITY</span>
+        <span id="hud-integrity" class="hud-value">100%</span>
+      </div>
+    </div>
+
+    <!-- Title / Game Over Overlay -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-card">
+        <p class="eyebrow">ORBITAL CONTAINMENT SECTOR</p>
+        <h1 id="overlay-title">G1519: ORREY CENTRIFUGE</h1>
+        <p id="overlay-subtitle" class="subtitle">
+          Shift orbital rings to collect energy cores and avoid centrifuge debris.
+        </p>
+        <div id="overlay-stats" class="stats hidden">
+          <span>FINAL SCORE: <strong id="final-score">0</strong></span>
+        </div>
+        <button id="start-btn" type="button">INITIALIZE</button>
+        <div class="controls-hint">
+          <span><kbd>W</kbd>/<kbd>S</kbd> or <kbd>↑</kbd>/<kbd>↓</kbd> Shift Ring</span>
+          <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> Thrust</span>
+          <span><kbd>SPACE</kbd> Start / Restart</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
