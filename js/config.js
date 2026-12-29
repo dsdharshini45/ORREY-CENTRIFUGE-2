@@ -37,6 +37,7 @@ export const CONFIG = {
 
   COLLECTOR_RADIUS: 303,
   COLLECTOR_ARC_HALF: 0.24, // radians half-width for matching
+  CURRENT_MODE_INTERVAL: 10.0, // seconds per EBB / FLOOD cycle
 
   // Visual palette (Steampunk Celestial)
   COLORS: {

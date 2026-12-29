@@ -82,6 +82,10 @@ body {
   color: var(--accent-cyan);
 }
 
+.hud-value.mode-flood {
+  color: var(--accent-amber);
+}
+
 /* Overlay */
 .overlay {
   position: absolute;

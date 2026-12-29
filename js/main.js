@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
     root: document.getElementById("hud"),
     score: document.getElementById("hud-score"),
     ring: document.getElementById("hud-ring"),
+    current: document.getElementById("hud-current"),
     integrity: document.getElementById("hud-integrity"),
   };
 

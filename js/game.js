@@ -26,6 +26,8 @@ export class Game {
     this.corePulse = 0;
     this.armAngle = 0;
     this.armVelocity = 0;
+    this.currentMode = "EBB";
+    this.modeTimer = CONFIG.CURRENT_MODE_INTERVAL;
     this.orbTimer = 0;
     this.hazardTimer = 0;
 
@@ -55,6 +57,8 @@ export class Game {
     this.entities = [];
     this.effects = [];
     this.score = 0;
+    this.currentMode = "EBB";
+    this.modeTimer = CONFIG.CURRENT_MODE_INTERVAL;
     this.orbTimer = 0.4;
     this.hazardTimer = 1.0;
     this.state = GAME_STATE.PLAYING;
@@ -92,6 +96,19 @@ export class Game {
 
     this.player.update(dt, this.input);
     const armDelta = this._updateCentrifugeArms(dt);
+
+    // Update EBB / FLOOD current mode
+    this.modeTimer -= dt;
+    if (this.modeTimer <= 0) {
+      this.modeTimer = CONFIG.CURRENT_MODE_INTERVAL;
+      this.currentMode = this.currentMode === "EBB" ? "FLOOD" : "EBB";
+      const dir = this.currentMode === "EBB" ? 1 : -1;
+      for (const entity of this.entities) {
+        if (entity.type === "orb") {
+          entity.angularSpeed = Math.abs(entity.angularSpeed) * dir;
+        }
+      }
+    }
 
     // Spawn energy orbs
     this.orbTimer -= dt;
@@ -225,7 +242,14 @@ export class Game {
   _spawnEntity(type) {
     const ringIndex = Math.floor(Math.random() * CONFIG.RING_RADII.length);
     const angle = Math.random() * Math.PI * 2;
-    const direction = ringIndex % 2 === 0 ? 1 : -1;
+    const direction =
+      type === "orb"
+        ? this.currentMode === "EBB"
+          ? 1
+          : -1
+        : ringIndex % 2 === 0
+        ? 1
+        : -1;
     const baseSpeed = type === "orb" ? 0.35 : 0.75 + ringIndex * 0.15;
 
     const ore =
@@ -497,6 +521,8 @@ export class Game {
 
     this.hud.score.textContent = String(this.score);
     this.hud.ring.textContent = String(this.player.ringIndex + 1);
+    this.hud.current.textContent = this.currentMode;
+    this.hud.current.classList.toggle("mode-flood", this.currentMode === "FLOOD");
     this.hud.integrity.textContent = `${this.player.integrity}%`;
 
     if (this.state === GAME_STATE.GAME_OVER) {
