@@ -29,6 +29,8 @@ export class Game {
     this.levelTimer = CONFIG.LEVEL_DURATION;
     this.collectedOres = 0;
     this.targetOres = CONFIG.LEVEL_TARGET_ORES;
+    this.levelDamageTaken = 0;
+    this.lastBonus = 0;
     this.corePulse = 0;
     this.armAngle = 0;
     this.armVelocity = 0;
@@ -80,6 +82,8 @@ export class Game {
     this.levelTimer = CONFIG.LEVEL_DURATION;
     this.collectedOres = 0;
     this.targetOres = CONFIG.LEVEL_TARGET_ORES;
+    this.levelDamageTaken = 0;
+    this.lastBonus = 0;
     this.currentMode = "EBB";
     this.modeTimer = CONFIG.CURRENT_MODE_INTERVAL;
     this.orbTimer = 0.4;
@@ -96,6 +100,8 @@ export class Game {
     this.levelTimer = CONFIG.LEVEL_DURATION;
     this.collectedOres = 0;
     this.targetOres = CONFIG.LEVEL_TARGET_ORES + (this.level - 1) * 2;
+    this.levelDamageTaken = 0;
+    this.lastBonus = 0;
     this.currentMode = "EBB";
     this.modeTimer = CONFIG.CURRENT_MODE_INTERVAL;
     this.orbTimer = 0.4;
@@ -214,6 +220,7 @@ export class Game {
     const outerRingIndex = CONFIG.RING_RADII.length - 1;
 
     for (const entity of this.entities) {
+      if (!entity.alive) continue;
       entity.update(dt);
       if (entity.type === "orb") {
         // Ores respond smoothly to the centrifuge's rotation
@@ -238,6 +245,10 @@ export class Game {
             const cy = this.cy + Math.sin(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
             this.effects.push({ x: cx, y: cy, color: entity.ore.color, life: 0.55, maxLife: 0.55 });
             if (this.collectedOres >= this.targetOres) {
+              const timeBonus = Math.round(this.levelTimer) * 20;
+              const accuracyBonus = this.levelDamageTaken === 0 ? 500 : 0;
+              this.lastBonus = timeBonus + accuracyBonus;
+              this.score += this.lastBonus;
               this.state =
                 this.level >= 5 ? GAME_STATE.VICTORY : GAME_STATE.LEVEL_COMPLETE;
             }
@@ -257,6 +268,7 @@ export class Game {
           this.score += entity.ore ? entity.ore.score : CONFIG.ORB_SCORE;
         } else if (entity.type === "hazard" && this.player.invulnTimer === 0) {
           entity.alive = false;
+          this.levelDamageTaken += 1;
           this.player.integrity = Math.max(
             0,
             this.player.integrity - CONFIG.HAZARD_DAMAGE
@@ -660,7 +672,7 @@ export class Game {
     } else if (this.state === GAME_STATE.LEVEL_COMPLETE) {
       this.overlay.title.textContent = `LEVEL ${this.level} COMPLETE`;
       this.overlay.subtitle.textContent =
-        "All required ores were separated into their matching collectors.";
+        `All required ores separated! Speed & accuracy bonus: +${this.lastBonus} pts.`;
       this.overlay.stats.classList.remove("hidden");
       this.overlay.finalScore.textContent = String(this.score);
       this.overlay.startBtn.textContent = "NEXT LEVEL";
