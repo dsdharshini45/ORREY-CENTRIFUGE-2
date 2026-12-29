@@ -5,8 +5,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const hud = {
     root: document.getElementById("hud"),
+    level: document.getElementById("hud-level"),
     score: document.getElementById("hud-score"),
-    ring: document.getElementById("hud-ring"),
     current: document.getElementById("hud-current"),
     time: document.getElementById("hud-time"),
     ores: document.getElementById("hud-ores"),

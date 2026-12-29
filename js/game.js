@@ -654,8 +654,8 @@ export class Game {
       }
     }
 
+    this.hud.level.textContent = String(this.level);
     this.hud.score.textContent = String(this.score);
-    this.hud.ring.textContent = String(this.player.ringIndex + 1);
     this.hud.current.textContent = this.currentMode;
     this.hud.current.classList.toggle("mode-flood", this.currentMode === "FLOOD");
     this.hud.time.textContent = `${Math.ceil(this.levelTimer)}s`;
