@@ -5,6 +5,7 @@ import { PlayerPod, OrbitalEntity } from "./entities.js";
 const GAME_STATE = {
   TITLE: "TITLE",
   PLAYING: "PLAYING",
+  LEVEL_COMPLETE: "LEVEL_COMPLETE",
   GAME_OVER: "GAME_OVER",
 };
 
@@ -23,6 +24,10 @@ export class Game {
 
     this.state = GAME_STATE.TITLE;
     this.score = 0;
+    this.level = 1;
+    this.levelTimer = CONFIG.LEVEL_DURATION;
+    this.collectedOres = 0;
+    this.targetOres = CONFIG.LEVEL_TARGET_ORES;
     this.corePulse = 0;
     this.armAngle = 0;
     this.armVelocity = 0;
@@ -45,7 +50,13 @@ export class Game {
     this._generateStars(75);
     this.input.init();
 
-    this.overlay.startBtn.addEventListener("click", () => this.startNewRun());
+    this.overlay.startBtn.addEventListener("click", () => {
+      if (this.state === GAME_STATE.LEVEL_COMPLETE) {
+        this.startNextLevel();
+      } else {
+        this.startNewRun();
+      }
+    });
 
     this._syncUI();
     this._lastTime = performance.now();
@@ -57,6 +68,26 @@ export class Game {
     this.entities = [];
     this.effects = [];
     this.score = 0;
+    this.level = 1;
+    this.levelTimer = CONFIG.LEVEL_DURATION;
+    this.collectedOres = 0;
+    this.targetOres = CONFIG.LEVEL_TARGET_ORES;
+    this.currentMode = "EBB";
+    this.modeTimer = CONFIG.CURRENT_MODE_INTERVAL;
+    this.orbTimer = 0.4;
+    this.hazardTimer = 1.0;
+    this.state = GAME_STATE.PLAYING;
+    this._syncUI();
+  }
+
+  startNextLevel() {
+    this.player.reset();
+    this.entities = [];
+    this.effects = [];
+    this.level += 1;
+    this.levelTimer = CONFIG.LEVEL_DURATION;
+    this.collectedOres = 0;
+    this.targetOres = CONFIG.LEVEL_TARGET_ORES + (this.level - 1) * 2;
     this.currentMode = "EBB";
     this.modeTimer = CONFIG.CURRENT_MODE_INTERVAL;
     this.orbTimer = 0.4;
@@ -89,8 +120,20 @@ export class Game {
 
     if (this.state !== GAME_STATE.PLAYING) {
       if (this.input.wasPressed("Space")) {
-        this.startNewRun();
+        if (this.state === GAME_STATE.LEVEL_COMPLETE) {
+          this.startNextLevel();
+        } else {
+          this.startNewRun();
+        }
       }
+      return;
+    }
+
+    // Level countdown timer
+    this.levelTimer = Math.max(0, this.levelTimer - dt);
+    if (this.levelTimer <= 0) {
+      this.state = GAME_STATE.GAME_OVER;
+      this._syncUI();
       return;
     }
 
@@ -152,9 +195,13 @@ export class Game {
         if (Math.abs(diff) <= CONFIG.COLLECTOR_ARC_HALF) {
           entity.alive = false;
           this.score += entity.ore.score * 2;
+          this.collectedOres += 1;
           const cx = this.cx + Math.cos(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
           const cy = this.cy + Math.sin(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
           this.effects.push({ x: cx, y: cy, color: entity.ore.color, life: 0.55, maxLife: 0.55 });
+          if (this.collectedOres >= this.targetOres) {
+            this.state = GAME_STATE.LEVEL_COMPLETE;
+          }
           continue;
         }
       }
@@ -523,12 +570,24 @@ export class Game {
     this.hud.ring.textContent = String(this.player.ringIndex + 1);
     this.hud.current.textContent = this.currentMode;
     this.hud.current.classList.toggle("mode-flood", this.currentMode === "FLOOD");
+    this.hud.time.textContent = `${Math.ceil(this.levelTimer)}s`;
+    this.hud.ores.textContent = `${this.collectedOres}/${this.targetOres}`;
     this.hud.integrity.textContent = `${this.player.integrity}%`;
 
-    if (this.state === GAME_STATE.GAME_OVER) {
-      this.overlay.title.textContent = "CONTAINMENT LOST";
+    if (this.state === GAME_STATE.LEVEL_COMPLETE) {
+      this.overlay.title.textContent = `LEVEL ${this.level} COMPLETE`;
       this.overlay.subtitle.textContent =
-        "The G1519 pod sustained critical centrifuge damage.";
+        "All required ores were separated into their matching collectors.";
+      this.overlay.stats.classList.remove("hidden");
+      this.overlay.finalScore.textContent = String(this.score);
+      this.overlay.startBtn.textContent = "NEXT LEVEL";
+    } else if (this.state === GAME_STATE.GAME_OVER) {
+      this.overlay.title.textContent =
+        this.levelTimer <= 0 ? "TIME EXPIRED" : "CONTAINMENT LOST";
+      this.overlay.subtitle.textContent =
+        this.levelTimer <= 0
+          ? "The centrifuge cycle ended before all required ores were collected."
+          : "The G1519 pod sustained critical centrifuge damage.";
       this.overlay.stats.classList.remove("hidden");
       this.overlay.finalScore.textContent = String(this.score);
       this.overlay.startBtn.textContent = "REINITIALIZE";

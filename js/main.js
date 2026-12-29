@@ -8,6 +8,8 @@ document.addEventListener("DOMContentLoaded", () => {
     score: document.getElementById("hud-score"),
     ring: document.getElementById("hud-ring"),
     current: document.getElementById("hud-current"),
+    time: document.getElementById("hud-time"),
+    ores: document.getElementById("hud-ores"),
     integrity: document.getElementById("hud-integrity"),
   };
 
