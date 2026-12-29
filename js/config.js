@@ -23,17 +23,22 @@ export const CONFIG = {
   HAZARD_DAMAGE: 25,
   ORB_SCORE: 100,
 
-  // Visual palette
+  // Visual palette (Steampunk Celestial)
   COLORS: {
-    bg: "#050811",
-    core: "#ffb74d",
-    coreGlow: "rgba(255, 183, 77, 0.28)",
-    ring: "rgba(77, 208, 225, 0.22)",
-    ringActive: "rgba(77, 208, 225, 0.55)",
+    bgInner: "#121a30",
+    bgOuter: "#070a14",
+    brassLight: "#f1cf8a",
+    brass: "#c89648",
+    brassDark: "#7a5320",
+    copper: "#b86b43",
+    core: "#ffcf70",
+    coreGlow: "rgba(255, 196, 86, 0.26)",
+    ring: "rgba(200, 150, 72, 0.28)",
+    ringActive: "rgba(77, 208, 225, 0.7)",
     player: "#4dd0e1",
     playerGlow: "rgba(77, 208, 225, 0.45)",
-    orb: "#80cbc4",
-    hazard: "#ef5350",
-    star: "rgba(230, 241, 255, 0.45)",
+    orb: "#7ef2d4",
+    hazard: "#ff5c5c",
+    star: "rgba(241, 228, 198, 0.55)",
   },
 };

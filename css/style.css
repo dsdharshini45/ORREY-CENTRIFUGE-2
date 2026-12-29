@@ -7,14 +7,14 @@
 }
 
 :root {
-  --bg-deep: #070b14;
-  --bg-panel: rgba(11, 18, 34, 0.88);
-  --border-glow: rgba(77, 208, 225, 0.35);
+  --bg-deep: #070a14;
+  --bg-panel: rgba(13, 18, 33, 0.9);
+  --border-glow: rgba(200, 150, 72, 0.45);
   --accent-cyan: #4dd0e1;
-  --accent-amber: #ffb74d;
-  --accent-red: #ef5350;
-  --text-main: #e6f1ff;
-  --text-muted: #8aa0c2;
+  --accent-amber: #f1cf8a;
+  --accent-red: #ff5c5c;
+  --text-main: #f4ebd9;
+  --text-muted: #a69b85;
 }
 
 body {

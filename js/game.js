@@ -158,46 +158,152 @@ export class Game {
 
   _render() {
     const ctx = this.ctx;
-    ctx.fillStyle = CONFIG.COLORS.bg;
+
+    // 1. Deep celestial backdrop gradient
+    const bgGrad = ctx.createRadialGradient(
+      this.cx,
+      this.cy,
+      30,
+      this.cx,
+      this.cy,
+      CONFIG.WIDTH * 0.65
+    );
+    bgGrad.addColorStop(0, CONFIG.COLORS.bgInner);
+    bgGrad.addColorStop(1, CONFIG.COLORS.bgOuter);
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 
-    // Background stars
+    // 2. Subtle starfield
     ctx.fillStyle = CONFIG.COLORS.star;
     for (const star of this.stars) {
       ctx.fillRect(star.x, star.y, star.size, star.size);
     }
 
-    // Orbital centrifuge rings
+    // 3. Decorative background brass gears & celestial planets (kept low-contrast)
+    this._drawPlanetaryDecor(ctx);
+    this._drawGear(ctx, 92, 92, 54, 12, this.corePulse * 0.12, 0.16);
+    this._drawGear(ctx, CONFIG.WIDTH - 96, CONFIG.HEIGHT - 96, 62, 14, -this.corePulse * 0.1, 0.16);
+    this._drawGear(ctx, CONFIG.WIDTH - 84, 108, 36, 10, this.corePulse * 0.18, 0.14);
+
+    // 4. Brass orrery rings
     CONFIG.RING_RADII.forEach((radius, index) => {
+      const isActive =
+        index === this.player.ringIndex && this.state === GAME_STATE.PLAYING;
       ctx.beginPath();
       ctx.arc(this.cx, this.cy, radius, 0, Math.PI * 2);
-      ctx.lineWidth = index === this.player.ringIndex ? 2.5 : 1.25;
-      ctx.strokeStyle =
-        index === this.player.ringIndex && this.state === GAME_STATE.PLAYING
-          ? CONFIG.COLORS.ringActive
-          : CONFIG.COLORS.ring;
+      ctx.lineWidth = isActive ? 2.5 : 1.5;
+      ctx.strokeStyle = isActive
+        ? CONFIG.COLORS.ringActive
+        : CONFIG.COLORS.ring;
       ctx.stroke();
     });
 
-    // Central centrifuge core
-    const pulseRadius = CONFIG.CORE_RADIUS + Math.sin(this.corePulse) * 4;
-    ctx.beginPath();
-    ctx.arc(this.cx, this.cy, pulseRadius + 14, 0, Math.PI * 2);
-    ctx.fillStyle = CONFIG.COLORS.coreGlow;
-    ctx.fill();
+    // 5. Central mechanical centrifuge
+    this._drawCentralCentrifuge(ctx);
 
-    ctx.beginPath();
-    ctx.arc(this.cx, this.cy, pulseRadius, 0, Math.PI * 2);
-    ctx.fillStyle = CONFIG.COLORS.core;
-    ctx.fill();
-
-    // Entities & player
+    // 6. Gameplay entities & player (high contrast)
     if (this.state !== GAME_STATE.TITLE) {
       for (const entity of this.entities) {
         entity.draw(ctx, this.cx, this.cy);
       }
       this.player.draw(ctx, this.cx, this.cy);
     }
+  }
+
+  _drawPlanetaryDecor(ctx) {
+    // Ringed brass-copper planet in bottom-left
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.translate(105, CONFIG.HEIGHT - 105);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fillStyle = CONFIG.COLORS.copper;
+    ctx.fill();
+
+    ctx.rotate(-0.35);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 44, 11, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = CONFIG.COLORS.brassLight;
+    ctx.stroke();
+    ctx.restore();
+
+    // Small moonlet in top-right
+    ctx.save();
+    ctx.globalAlpha = 0.24;
+    ctx.beginPath();
+    ctx.arc(CONFIG.WIDTH - 140, 82, 13, 0, Math.PI * 2);
+    ctx.fillStyle = CONFIG.COLORS.brassLight;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawGear(ctx, x, y, radius, teeth, angle, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    const innerR = radius * 0.78;
+    const step = (Math.PI * 2) / teeth;
+
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.25;
+      const a2 = a0 + step * 0.5;
+      const a3 = a0 + step * 0.75;
+      ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      ctx.lineTo(Math.cos(a1) * radius, Math.sin(a1) * radius);
+      ctx.lineTo(Math.cos(a2) * radius, Math.sin(a2) * radius);
+      ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+    }
+    ctx.closePath();
+    ctx.fillStyle = CONFIG.COLORS.brass;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.36, 0, Math.PI * 2);
+    ctx.fillStyle = CONFIG.COLORS.bgOuter;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawCentralCentrifuge(ctx) {
+    const pulseRadius = CONFIG.CORE_RADIUS + Math.sin(this.corePulse) * 3;
+
+    // Outer rotating brass gear
+    this._drawGear(
+      ctx,
+      this.cx,
+      this.cy,
+      CONFIG.CORE_RADIUS + 18,
+      16,
+      this.corePulse * 0.25,
+      0.55
+    );
+
+    // Warm aether glow
+    ctx.beginPath();
+    ctx.arc(this.cx, this.cy, pulseRadius + 14, 0, Math.PI * 2);
+    ctx.fillStyle = CONFIG.COLORS.coreGlow;
+    ctx.fill();
+
+    // Brass bezel
+    ctx.beginPath();
+    ctx.arc(this.cx, this.cy, pulseRadius + 4, 0, Math.PI * 2);
+    ctx.fillStyle = CONFIG.COLORS.brassDark;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = CONFIG.COLORS.brassLight;
+    ctx.stroke();
+
+    // Glowing core
+    ctx.beginPath();
+    ctx.arc(this.cx, this.cy, pulseRadius - 4, 0, Math.PI * 2);
+    ctx.fillStyle = CONFIG.COLORS.core;
+    ctx.fill();
   }
 
   _syncUI() {
