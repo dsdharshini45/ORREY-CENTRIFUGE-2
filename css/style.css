@@ -45,6 +45,7 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 
 /* HUD */
@@ -261,4 +262,51 @@ kbd {
   border-color: var(--accent-red);
   color: var(--accent-amber);
   font-weight: 700;
+}
+
+.touch-controls {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: none;
+  gap: 8px;
+  z-index: 3;
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 720px) {
+  #game-container {
+    width: 98vw;
+    max-height: 94vh;
+  }
+
+  #hud {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .hud-item {
+    min-width: 58px;
+    padding: 4px 7px;
+  }
+
+  .hud-label {
+    font-size: 0.55rem;
+  }
+
+  .hud-value {
+    font-size: 0.9rem;
+  }
+
+  .level-hint {
+    font-size: 0.72rem;
+    white-space: normal;
+    text-align: center;
+    max-width: 66%;
+    left: 12px;
+    transform: none;
+  }
+
+  .touch-controls {
+    display: flex;
+  }
 }

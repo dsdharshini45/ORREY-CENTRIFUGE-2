@@ -81,6 +81,19 @@ export class Game {
     if (this.hud.pauseBtn) {
       this.hud.pauseBtn.addEventListener("click", () => this.togglePause());
     }
+    if (this.hud.btnRingIn) {
+      this.hud.btnRingIn.addEventListener("click", () => {
+        this.player.ringIndex = Math.max(0, this.player.ringIndex - 1);
+      });
+    }
+    if (this.hud.btnRingOut) {
+      this.hud.btnRingOut.addEventListener("click", () => {
+        this.player.ringIndex = Math.min(
+          CONFIG.RING_RADII.length - 1,
+          this.player.ringIndex + 1
+        );
+      });
+    }
 
     this.overlay.btnLevels.addEventListener("click", () => this._showMenuPanel("levels"));
     this.overlay.btnInstructions.addEventListener("click", () => this._showMenuPanel("instructions"));
@@ -716,6 +729,9 @@ export class Game {
     const isPlaying = this.state === GAME_STATE.PLAYING;
     this.hud.root.classList.toggle("hidden", !isPlaying);
     this.overlay.root.classList.toggle("hidden", isPlaying);
+    if (this.hud.touchControls) {
+      this.hud.touchControls.classList.toggle("hidden", !isPlaying);
+    }
 
     if (this.overlay.levelPicks) {
       this.overlay.levelPicks.forEach((btn) => {

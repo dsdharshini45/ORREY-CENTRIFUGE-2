@@ -14,6 +14,9 @@ document.addEventListener("DOMContentLoaded", () => {
     soundBtn: document.getElementById("sound-btn"),
     pauseBtn: document.getElementById("pause-btn"),
     hint: document.getElementById("level-hint"),
+    touchControls: document.getElementById("touch-controls"),
+    btnRingIn: document.getElementById("btn-ring-in"),
+    btnRingOut: document.getElementById("btn-ring-out"),
   };
 
   const overlay = {
