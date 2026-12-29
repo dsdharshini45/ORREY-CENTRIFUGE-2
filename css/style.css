@@ -87,6 +87,23 @@ body {
   color: var(--accent-amber);
 }
 
+.sound-btn {
+  pointer-events: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-glow);
+  border-radius: 8px;
+  padding: 5px 10px;
+  color: var(--accent-amber);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.sound-btn:hover {
+  filter: brightness(1.15);
+}
+
 /* Overlay */
 .overlay {
   position: absolute;

@@ -1,6 +1,7 @@
 import { CONFIG } from "./config.js";
 import { InputManager } from "./input.js";
 import { PlayerPod, OrbitalEntity } from "./entities.js";
+import { SoundManager } from "./audio.js";
 
 const GAME_STATE = {
   TITLE: "TITLE",
@@ -18,6 +19,7 @@ export class Game {
     this.overlay = overlay;
 
     this.input = new InputManager(canvas);
+    this.sound = new SoundManager();
     this.player = new PlayerPod();
     this.entities = [];
     this.effects = [];
@@ -52,6 +54,13 @@ export class Game {
 
     this._generateStars(75);
     this.input.init();
+
+    if (this.hud.soundBtn) {
+      this.hud.soundBtn.addEventListener("click", () => {
+        const muted = this.sound.toggleMute();
+        this.hud.soundBtn.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+      });
+    }
 
     this.overlay.startBtn.addEventListener("click", () => {
       if (this.state === GAME_STATE.VICTORY) {
@@ -244,11 +253,13 @@ export class Game {
             const cx = this.cx + Math.cos(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
             const cy = this.cy + Math.sin(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
             this.effects.push({ x: cx, y: cy, color: entity.ore.color, life: 0.55, maxLife: 0.55 });
+            this.sound.playCollect();
             if (this.collectedOres >= this.targetOres) {
               const timeBonus = Math.round(this.levelTimer) * 20;
               const accuracyBonus = this.levelDamageTaken === 0 ? 500 : 0;
               this.lastBonus = timeBonus + accuracyBonus;
               this.score += this.lastBonus;
+              this.sound.playLevelComplete();
               this.state =
                 this.level >= 5 ? GAME_STATE.VICTORY : GAME_STATE.LEVEL_COMPLETE;
             }
@@ -269,6 +280,7 @@ export class Game {
         } else if (entity.type === "hazard" && this.player.invulnTimer === 0) {
           entity.alive = false;
           this.levelDamageTaken += 1;
+          this.sound.playMistake();
           this.player.integrity = Math.max(
             0,
             this.player.integrity - CONFIG.HAZARD_DAMAGE
