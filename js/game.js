@@ -272,16 +272,49 @@ export class Game {
 
   _drawCentralCentrifuge(ctx) {
     const pulseRadius = CONFIG.CORE_RADIUS + Math.sin(this.corePulse) * 3;
+    const armCount = 3;
+    const armAngleOffset = this.corePulse * 0.22;
+    const outerArmRadius = CONFIG.RING_RADII[1];
+
+    // Rotating planetary arms & mechanical connections
+    ctx.save();
+    for (let i = 0; i < armCount; i++) {
+      const angle = armAngleOffset + (i * Math.PI * 2) / armCount;
+      const midX = this.cx + Math.cos(angle) * CONFIG.RING_RADII[0];
+      const midY = this.cy + Math.sin(angle) * CONFIG.RING_RADII[0];
+      const endX = this.cx + Math.cos(angle) * outerArmRadius;
+      const endY = this.cy + Math.sin(angle) * outerArmRadius;
+
+      // Mechanical arm strut
+      ctx.beginPath();
+      ctx.moveTo(this.cx, this.cy);
+      ctx.lineTo(endX, endY);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "rgba(122, 83, 32, 0.7)";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(this.cx, this.cy);
+      ctx.lineTo(endX, endY);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(241, 207, 138, 0.55)";
+      ctx.stroke();
+
+      // Clearly visible rotation/pivot points on the arm
+      this._drawPivotPoint(ctx, midX, midY, 5.5);
+      this._drawPivotPoint(ctx, endX, endY, 7);
+    }
+    ctx.restore();
 
     // Outer rotating brass gear
     this._drawGear(
       ctx,
       this.cx,
       this.cy,
-      CONFIG.CORE_RADIUS + 18,
+      CONFIG.CORE_RADIUS + 20,
       16,
       this.corePulse * 0.25,
-      0.55
+      0.6
     );
 
     // Warm aether glow
@@ -303,6 +336,24 @@ export class Game {
     ctx.beginPath();
     ctx.arc(this.cx, this.cy, pulseRadius - 4, 0, Math.PI * 2);
     ctx.fillStyle = CONFIG.COLORS.core;
+    ctx.fill();
+
+    // Central rotation pivot pin
+    this._drawPivotPoint(ctx, this.cx, this.cy, 6);
+  }
+
+  _drawPivotPoint(ctx, x, y, radius) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = CONFIG.COLORS.brass;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = CONFIG.COLORS.brassLight;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = CONFIG.COLORS.bgOuter;
     ctx.fill();
   }
 
