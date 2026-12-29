@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ores: document.getElementById("hud-ores"),
     integrity: document.getElementById("hud-integrity"),
     soundBtn: document.getElementById("sound-btn"),
+    pauseBtn: document.getElementById("pause-btn"),
     hint: document.getElementById("level-hint"),
   };
 
@@ -22,6 +23,22 @@ document.addEventListener("DOMContentLoaded", () => {
     stats: document.getElementById("overlay-stats"),
     finalScore: document.getElementById("final-score"),
     startBtn: document.getElementById("start-btn"),
+    menuMain: document.getElementById("menu-main"),
+    menuLevels: document.getElementById("menu-levels"),
+    menuInstructions: document.getElementById("menu-instructions"),
+    menuSettings: document.getElementById("menu-settings"),
+    menuPause: document.getElementById("menu-pause"),
+    btnLevels: document.getElementById("btn-levels"),
+    btnInstructions: document.getElementById("btn-instructions"),
+    btnSettings: document.getElementById("btn-settings"),
+    btnLevelsBack: document.getElementById("btn-levels-back"),
+    btnInstructionsBack: document.getElementById("btn-instructions-back"),
+    btnSettingsBack: document.getElementById("btn-settings-back"),
+    btnSettingsSound: document.getElementById("btn-settings-sound"),
+    btnResume: document.getElementById("btn-resume"),
+    btnRestart: document.getElementById("btn-restart"),
+    btnMainMenu: document.getElementById("btn-main-menu"),
+    levelPicks: document.querySelectorAll(".level-pick"),
   };
 
   const game = new Game({ canvas, hud, overlay });

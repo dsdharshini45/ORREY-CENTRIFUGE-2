@@ -6,6 +6,7 @@ import { SoundManager } from "./audio.js";
 const GAME_STATE = {
   TITLE: "TITLE",
   PLAYING: "PLAYING",
+  PAUSED: "PAUSED",
   LEVEL_COMPLETE: "LEVEL_COMPLETE",
   VICTORY: "VICTORY",
   GAME_OVER: "GAME_OVER",
@@ -55,12 +56,49 @@ export class Game {
     this._generateStars(75);
     this.input.init();
 
+    const syncSoundLabel = () => {
+      const label = this.sound.muted ? "SOUND: OFF" : "SOUND: ON";
+      if (this.hud.soundBtn) this.hud.soundBtn.textContent = label;
+      if (this.overlay.btnSettingsSound) this.overlay.btnSettingsSound.textContent = label;
+    };
+
     if (this.hud.soundBtn) {
       this.hud.soundBtn.addEventListener("click", () => {
-        const muted = this.sound.toggleMute();
-        this.hud.soundBtn.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+        this.sound.toggleMute();
+        syncSoundLabel();
       });
     }
+    if (this.overlay.btnSettingsSound) {
+      this.overlay.btnSettingsSound.addEventListener("click", () => {
+        this.sound.toggleMute();
+        syncSoundLabel();
+      });
+    }
+    if (this.hud.pauseBtn) {
+      this.hud.pauseBtn.addEventListener("click", () => this.togglePause());
+    }
+
+    this.overlay.btnLevels.addEventListener("click", () => this._showMenuPanel("levels"));
+    this.overlay.btnInstructions.addEventListener("click", () => this._showMenuPanel("instructions"));
+    this.overlay.btnSettings.addEventListener("click", () => this._showMenuPanel("settings"));
+    this.overlay.btnLevelsBack.addEventListener("click", () => this._showMenuPanel("main"));
+    this.overlay.btnInstructionsBack.addEventListener("click", () => this._showMenuPanel("main"));
+    this.overlay.btnSettingsBack.addEventListener("click", () => this._showMenuPanel("main"));
+
+    this.overlay.levelPicks.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lvl = Number(btn.dataset.level) || 1;
+        this.startNewRun(lvl);
+      });
+    });
+
+    this.overlay.btnResume.addEventListener("click", () => this.togglePause());
+    this.overlay.btnRestart.addEventListener("click", () => this.startNewRun(this.level));
+    this.overlay.btnMainMenu.addEventListener("click", () => {
+      this.state = GAME_STATE.TITLE;
+      this._showMenuPanel("main");
+      this._syncUI();
+    });
 
     this.overlay.startBtn.addEventListener("click", () => {
       if (this.state === GAME_STATE.VICTORY) {
@@ -82,15 +120,35 @@ export class Game {
     this._rafId = requestAnimationFrame(this._loop);
   }
 
-  startNewRun() {
+  _showMenuPanel(panel) {
+    this.overlay.menuMain.classList.toggle("hidden", panel !== "main");
+    this.overlay.menuLevels.classList.toggle("hidden", panel !== "levels");
+    this.overlay.menuInstructions.classList.toggle("hidden", panel !== "instructions");
+    this.overlay.menuSettings.classList.toggle("hidden", panel !== "settings");
+    this.overlay.menuPause.classList.toggle("hidden", panel !== "pause");
+  }
+
+  togglePause() {
+    if (this.state === GAME_STATE.PLAYING) {
+      this.state = GAME_STATE.PAUSED;
+      this._syncUI();
+    } else if (this.state === GAME_STATE.PAUSED) {
+      this.state = GAME_STATE.PLAYING;
+      this._syncUI();
+    }
+  }
+
+  startNewRun(startLevel = 1) {
     this.player.reset();
     this.entities = [];
     this.effects = [];
     this.score = 0;
-    this.level = 1;
+    this.level = startLevel;
     this.levelTimer = CONFIG.LEVEL_DURATION;
     this.collectedOres = 0;
-    this.targetOres = CONFIG.LEVEL_TARGET_ORES;
+    this.targetOres = CONFIG.LEVEL_TARGET_ORES + (this.level - 1) * 2;
+    this.levelDamageTaken = 0;
+    this.lastBonus = 0;
     this.levelDamageTaken = 0;
     this.lastBonus = 0;
     this.currentMode = "EBB";
@@ -140,6 +198,13 @@ export class Game {
 
   _update(dt) {
     this.corePulse += dt * 2.5;
+
+    if (this.input.wasPressed("Escape") || this.input.wasPressed("KeyP")) {
+      if (this.state === GAME_STATE.PLAYING || this.state === GAME_STATE.PAUSED) {
+        this.togglePause();
+        return;
+      }
+    }
 
     if (this.state !== GAME_STATE.PLAYING) {
       if (this.state === GAME_STATE.VICTORY) {
@@ -674,7 +739,13 @@ export class Game {
     this.hud.ores.textContent = `${this.collectedOres}/${this.targetOres}`;
     this.hud.integrity.textContent = `${this.player.integrity}%`;
 
-    if (this.state === GAME_STATE.VICTORY) {
+    if (this.state === GAME_STATE.PAUSED) {
+      this.overlay.title.textContent = "PAUSED";
+      this.overlay.subtitle.textContent = `Level ${this.level} — Centrifuge halted.`;
+      this.overlay.stats.classList.add("hidden");
+      this._showMenuPanel("pause");
+    } else if (this.state === GAME_STATE.VICTORY) {
+      this._showMenuPanel("main");
       this.overlay.title.textContent = "ORREY MASTERED — VICTORY!";
       this.overlay.subtitle.textContent =
         "You separated all ores across all 5 levels of G1519: Orrey Centrifuge.";
@@ -682,6 +753,7 @@ export class Game {
       this.overlay.finalScore.textContent = String(this.score);
       this.overlay.startBtn.textContent = "PLAY AGAIN";
     } else if (this.state === GAME_STATE.LEVEL_COMPLETE) {
+      this._showMenuPanel("main");
       this.overlay.title.textContent = `LEVEL ${this.level} COMPLETE`;
       this.overlay.subtitle.textContent =
         `All required ores separated! Speed & accuracy bonus: +${this.lastBonus} pts.`;
@@ -689,6 +761,7 @@ export class Game {
       this.overlay.finalScore.textContent = String(this.score);
       this.overlay.startBtn.textContent = "NEXT LEVEL";
     } else if (this.state === GAME_STATE.GAME_OVER) {
+      this._showMenuPanel("main");
       this.overlay.title.textContent =
         this.levelTimer <= 0 ? "TIME EXPIRED" : "CONTAINMENT LOST";
       this.overlay.subtitle.textContent =
@@ -703,7 +776,7 @@ export class Game {
       this.overlay.subtitle.textContent =
         "Shift orbital rings to collect energy cores and avoid centrifuge debris.";
       this.overlay.stats.classList.add("hidden");
-      this.overlay.startBtn.textContent = "INITIALIZE";
+      this.overlay.startBtn.textContent = "PLAY";
     }
   }
 }
