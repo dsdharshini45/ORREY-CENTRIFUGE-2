@@ -163,13 +163,15 @@ export class Game {
       }
     }
 
-    // Spawn centrifuge hazards
-    this.hazardTimer -= dt;
-    if (this.hazardTimer <= 0) {
-      this.hazardTimer = CONFIG.HAZARD_SPAWN_INTERVAL;
-      const hazardCount = this.entities.filter((e) => e.type === "hazard").length;
-      if (hazardCount < CONFIG.MAX_HAZARDS) {
-        this._spawnEntity("hazard");
+    // Spawn centrifuge hazards (skip on Level 1 to keep it beginner-friendly)
+    if (this.level > 1) {
+      this.hazardTimer -= dt;
+      if (this.hazardTimer <= 0) {
+        this.hazardTimer = CONFIG.HAZARD_SPAWN_INTERVAL;
+        const hazardCount = this.entities.filter((e) => e.type === "hazard").length;
+        if (hazardCount < CONFIG.MAX_HAZARDS) {
+          this._spawnEntity("hazard");
+        }
       }
     }
 
@@ -476,7 +478,7 @@ export class Game {
 
   _drawCentralCentrifuge(ctx) {
     const pulseRadius = CONFIG.CORE_RADIUS + Math.sin(this.corePulse) * 3;
-    const armCount = 3;
+    const armCount = this.level === 1 ? 1 : 3;
     const armAngleOffset = this.armAngle;
     const outerArmRadius = CONFIG.RING_RADII[1];
 
@@ -565,6 +567,9 @@ export class Game {
     const isPlaying = this.state === GAME_STATE.PLAYING;
     this.hud.root.classList.toggle("hidden", !isPlaying);
     this.overlay.root.classList.toggle("hidden", isPlaying);
+    if (this.hud.hint) {
+      this.hud.hint.classList.toggle("hidden", !isPlaying || this.level !== 1);
+    }
 
     this.hud.score.textContent = String(this.score);
     this.hud.ring.textContent = String(this.player.ringIndex + 1);

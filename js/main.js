@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
     time: document.getElementById("hud-time"),
     ores: document.getElementById("hud-ores"),
     integrity: document.getElementById("hud-integrity"),
+    hint: document.getElementById("level-hint"),
   };
 
   const overlay = {
