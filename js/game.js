@@ -168,7 +168,7 @@ export class Game {
       this.hazardTimer -= dt;
       if (this.hazardTimer <= 0) {
         this.hazardTimer = CONFIG.HAZARD_SPAWN_INTERVAL;
-        const maxHazards = this.level === 2 ? 3 : CONFIG.MAX_HAZARDS;
+        const maxHazards = this.level === 2 ? 3 : 5;
         const hazardCount = this.entities.filter((e) => e.type === "hazard").length;
         if (hazardCount < maxHazards) {
           this._spawnEntity("hazard");
@@ -265,7 +265,8 @@ export class Game {
       -CONFIG.ARM_MAX_SPEED,
       Math.min(CONFIG.ARM_MAX_SPEED, this.armVelocity)
     );
-    let armDelta = this.armVelocity * dt;
+    const autoDrift = this.level >= 3 ? 0.28 * dt : 0;
+    let armDelta = this.armVelocity * dt + autoDrift;
 
     // Mouse drag control around the center
     if (this.input.pointerDown) {
@@ -492,7 +493,7 @@ export class Game {
 
   _drawCentralCentrifuge(ctx) {
     const pulseRadius = CONFIG.CORE_RADIUS + Math.sin(this.corePulse) * 3;
-    const armCount = this.level === 1 ? 1 : 3;
+    const armCount = this.level === 1 ? 1 : this.level === 2 ? 3 : 4;
     const armAngleOffset = this.armAngle;
     const outerArmRadius = CONFIG.RING_RADII[1];
 
@@ -582,9 +583,12 @@ export class Game {
     this.hud.root.classList.toggle("hidden", !isPlaying);
     this.overlay.root.classList.toggle("hidden", isPlaying);
     if (this.hud.hint) {
-      const showHint = isPlaying && (this.level === 1 || this.level === 2);
+      const showHint = isPlaying && this.level >= 1 && this.level <= 3;
       this.hud.hint.classList.toggle("hidden", !showHint);
-      if (this.level === 2) {
+      if (this.level === 3) {
+        this.hud.hint.textContent =
+          "LEVEL 3: Adjust alignment as the 4-arm centrifuge drifts and avoid mechanical obstacles!";
+      } else if (this.level === 2) {
         this.hud.hint.textContent =
           "LEVEL 2: Guide each ore type (Aether & Solar) to its matching collector ring!";
       } else if (this.level === 1) {
