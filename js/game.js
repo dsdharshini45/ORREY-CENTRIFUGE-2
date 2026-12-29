@@ -140,10 +140,11 @@ export class Game {
     this.player.update(dt, this.input);
     const armDelta = this._updateCentrifugeArms(dt);
 
-    // Update EBB / FLOOD current mode
+    // Update EBB / FLOOD current mode (faster cycle on Level 4+)
+    const modeInterval = this.level >= 4 ? 7.0 : CONFIG.CURRENT_MODE_INTERVAL;
     this.modeTimer -= dt;
     if (this.modeTimer <= 0) {
-      this.modeTimer = CONFIG.CURRENT_MODE_INTERVAL;
+      this.modeTimer = modeInterval;
       this.currentMode = this.currentMode === "EBB" ? "FLOOD" : "EBB";
       const dir = this.currentMode === "EBB" ? 1 : -1;
       for (const entity of this.entities) {
@@ -583,9 +584,20 @@ export class Game {
     this.hud.root.classList.toggle("hidden", !isPlaying);
     this.overlay.root.classList.toggle("hidden", isPlaying);
     if (this.hud.hint) {
-      const showHint = isPlaying && this.level >= 1 && this.level <= 3;
+      const isWarning = isPlaying && this.modeTimer <= 2.5;
+      const showHint = isWarning || (isPlaying && this.level >= 1 && this.level <= 4);
       this.hud.hint.classList.toggle("hidden", !showHint);
-      if (this.level === 3) {
+      this.hud.hint.classList.toggle("warning", isWarning);
+
+      if (isWarning) {
+        const nextMode = this.currentMode === "EBB" ? "FLOOD" : "EBB";
+        this.hud.hint.textContent = `WARNING: CURRENT REVERSING TO ${nextMode} IN ${Math.ceil(
+          this.modeTimer
+        )}s!`;
+      } else if (this.level === 4) {
+        this.hud.hint.textContent =
+          "LEVEL 4: Alternating Ebb & Flood currents — adjust centrifuge alignment on each shift!";
+      } else if (this.level === 3) {
         this.hud.hint.textContent =
           "LEVEL 3: Adjust alignment as the 4-arm centrifuge drifts and avoid mechanical obstacles!";
       } else if (this.level === 2) {

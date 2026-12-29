@@ -198,3 +198,9 @@ kbd {
   z-index: 2;
   white-space: nowrap;
 }
+
+.level-hint.warning {
+  border-color: var(--accent-red);
+  color: var(--accent-amber);
+  font-weight: 700;
+}
