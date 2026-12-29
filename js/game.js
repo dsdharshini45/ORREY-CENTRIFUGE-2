@@ -163,13 +163,14 @@ export class Game {
       }
     }
 
-    // Spawn centrifuge hazards (skip on Level 1 to keep it beginner-friendly)
+    // Spawn centrifuge hazards (skip on Level 1; keep manageable on Level 2)
     if (this.level > 1) {
       this.hazardTimer -= dt;
       if (this.hazardTimer <= 0) {
         this.hazardTimer = CONFIG.HAZARD_SPAWN_INTERVAL;
+        const maxHazards = this.level === 2 ? 3 : CONFIG.MAX_HAZARDS;
         const hazardCount = this.entities.filter((e) => e.type === "hazard").length;
-        if (hazardCount < CONFIG.MAX_HAZARDS) {
+        if (hazardCount < maxHazards) {
           this._spawnEntity("hazard");
         }
       }
@@ -188,23 +189,26 @@ export class Game {
 
       // Check if an ore on the outermost ring reaches its matching outer collector
       if (entity.type === "orb" && entity.ore && entity.ringIndex === outerRingIndex) {
-        const oreIndex = CONFIG.ORE_TYPES.findIndex((o) => o.id === entity.ore.id);
-        const collectorAngle = (oreIndex * Math.PI * 2) / CONFIG.ORE_TYPES.length;
-        let diff = entity.angle - collectorAngle;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
+        const activeOres = this._getActiveOreTypes();
+        const oreIndex = activeOres.findIndex((o) => o.id === entity.ore.id);
+        if (oreIndex !== -1) {
+          const collectorAngle = (oreIndex * Math.PI * 2) / activeOres.length;
+          let diff = entity.angle - collectorAngle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
 
-        if (Math.abs(diff) <= CONFIG.COLLECTOR_ARC_HALF) {
-          entity.alive = false;
-          this.score += entity.ore.score * 2;
-          this.collectedOres += 1;
-          const cx = this.cx + Math.cos(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
-          const cy = this.cy + Math.sin(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
-          this.effects.push({ x: cx, y: cy, color: entity.ore.color, life: 0.55, maxLife: 0.55 });
-          if (this.collectedOres >= this.targetOres) {
-            this.state = GAME_STATE.LEVEL_COMPLETE;
+          if (Math.abs(diff) <= CONFIG.COLLECTOR_ARC_HALF) {
+            entity.alive = false;
+            this.score += entity.ore.score * 2;
+            this.collectedOres += 1;
+            const cx = this.cx + Math.cos(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
+            const cy = this.cy + Math.sin(collectorAngle) * CONFIG.COLLECTOR_RADIUS;
+            this.effects.push({ x: cx, y: cy, color: entity.ore.color, life: 0.55, maxLife: 0.55 });
+            if (this.collectedOres >= this.targetOres) {
+              this.state = GAME_STATE.LEVEL_COMPLETE;
+            }
+            continue;
           }
-          continue;
         }
       }
 
@@ -288,6 +292,11 @@ export class Game {
     return armDelta;
   }
 
+  _getActiveOreTypes() {
+    if (this.level === 2) return CONFIG.ORE_TYPES.slice(0, 2);
+    return CONFIG.ORE_TYPES;
+  }
+
   _spawnEntity(type) {
     const ringIndex = Math.floor(Math.random() * CONFIG.RING_RADII.length);
     const angle = Math.random() * Math.PI * 2;
@@ -299,11 +308,15 @@ export class Game {
         : ringIndex % 2 === 0
         ? 1
         : -1;
-    const baseSpeed = type === "orb" ? 0.35 : 0.75 + ringIndex * 0.15;
+    const baseSpeed =
+      type === "orb"
+        ? 0.35 + (this.level - 1) * 0.12
+        : 0.75 + ringIndex * 0.15;
 
+    const activeOres = this._getActiveOreTypes();
     const ore =
       type === "orb"
-        ? CONFIG.ORE_TYPES[Math.floor(Math.random() * CONFIG.ORE_TYPES.length)]
+        ? activeOres[Math.floor(Math.random() * activeOres.length)]
         : null;
 
     this.entities.push(
@@ -377,8 +390,9 @@ export class Game {
   }
 
   _drawOuterCollectors(ctx) {
-    CONFIG.ORE_TYPES.forEach((ore, index) => {
-      const angle = (index * Math.PI * 2) / CONFIG.ORE_TYPES.length;
+    const activeOres = this._getActiveOreTypes();
+    activeOres.forEach((ore, index) => {
+      const angle = (index * Math.PI * 2) / activeOres.length;
       const startA = angle - CONFIG.COLLECTOR_ARC_HALF;
       const endA = angle + CONFIG.COLLECTOR_ARC_HALF;
 
@@ -568,7 +582,15 @@ export class Game {
     this.hud.root.classList.toggle("hidden", !isPlaying);
     this.overlay.root.classList.toggle("hidden", isPlaying);
     if (this.hud.hint) {
-      this.hud.hint.classList.toggle("hidden", !isPlaying || this.level !== 1);
+      const showHint = isPlaying && (this.level === 1 || this.level === 2);
+      this.hud.hint.classList.toggle("hidden", !showHint);
+      if (this.level === 2) {
+        this.hud.hint.textContent =
+          "LEVEL 2: Guide each ore type (Aether & Solar) to its matching collector ring!";
+      } else if (this.level === 1) {
+        this.hud.hint.innerHTML =
+          "LEVEL 1: Use <kbd>←</kbd>/<kbd>→</kbd> or drag to rotate the arm. Guide ores into matching outer collector rings!";
+      }
     }
 
     this.hud.score.textContent = String(this.score);
