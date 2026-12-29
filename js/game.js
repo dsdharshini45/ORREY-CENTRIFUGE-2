@@ -15,7 +15,7 @@ export class Game {
     this.hud = hud;
     this.overlay = overlay;
 
-    this.input = new InputManager();
+    this.input = new InputManager(canvas);
     this.player = new PlayerPod();
     this.entities = [];
     this.stars = [];
@@ -23,6 +23,8 @@ export class Game {
     this.state = GAME_STATE.TITLE;
     this.score = 0;
     this.corePulse = 0;
+    this.armAngle = 0;
+    this.armVelocity = 0;
     this.orbTimer = 0;
     this.hazardTimer = 0;
 
@@ -87,6 +89,7 @@ export class Game {
     }
 
     this.player.update(dt, this.input);
+    this._updateCentrifugeArms(dt);
 
     // Spawn energy orbs
     this.orbTimer -= dt;
@@ -137,6 +140,52 @@ export class Game {
 
     this.entities = this.entities.filter((e) => e.alive);
     this._syncUI();
+  }
+
+  _updateCentrifugeArms(dt) {
+    // Keyboard arrow / A-D rotation control
+    let accel = 0;
+    if (this.input.isDown("ArrowRight") || this.input.isDown("KeyD")) {
+      accel += CONFIG.ARM_ACCEL;
+    }
+    if (this.input.isDown("ArrowLeft") || this.input.isDown("KeyA")) {
+      accel -= CONFIG.ARM_ACCEL;
+    }
+
+    if (accel !== 0) {
+      this.armVelocity += accel * dt;
+    } else {
+      // Smooth mechanical damping when no key is held
+      this.armVelocity *= Math.max(0, 1 - CONFIG.ARM_DAMPING * dt);
+    }
+
+    // Clamp angular velocity to prevent uncontrolled spinning
+    this.armVelocity = Math.max(
+      -CONFIG.ARM_MAX_SPEED,
+      Math.min(CONFIG.ARM_MAX_SPEED, this.armVelocity)
+    );
+    this.armAngle += this.armVelocity * dt;
+
+    // Mouse drag control around the center
+    if (this.input.pointerDown) {
+      const prevA = Math.atan2(
+        this.input.prevPointerY - this.cy,
+        this.input.prevPointerX - this.cx
+      );
+      const currA = Math.atan2(
+        this.input.pointerY - this.cy,
+        this.input.pointerX - this.cx
+      );
+      let delta = currA - prevA;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+
+      delta = Math.max(
+        -CONFIG.ARM_MOUSE_MAX_STEP,
+        Math.min(CONFIG.ARM_MOUSE_MAX_STEP, delta)
+      );
+      this.armAngle += delta;
+    }
   }
 
   _spawnEntity(type) {
@@ -273,7 +322,7 @@ export class Game {
   _drawCentralCentrifuge(ctx) {
     const pulseRadius = CONFIG.CORE_RADIUS + Math.sin(this.corePulse) * 3;
     const armCount = 3;
-    const armAngleOffset = this.corePulse * 0.22;
+    const armAngleOffset = this.armAngle;
     const outerArmRadius = CONFIG.RING_RADII[1];
 
     // Rotating planetary arms & mechanical connections

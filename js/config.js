@@ -15,6 +15,12 @@ export const CONFIG = {
   PLAYER_START_INTEGRITY: 100,
   RING_SWITCH_COOLDOWN: 0.16, // seconds
 
+  // Centrifuge arm controls
+  ARM_ACCEL: 5.5,       // rad/s^2 from keyboard
+  ARM_MAX_SPEED: 2.2,   // rad/s rotation limit
+  ARM_DAMPING: 6.0,     // smoothing/friction factor
+  ARM_MOUSE_MAX_STEP: 0.14, // max rad per frame when dragging
+
   // Spawning & difficulty
   ORB_SPAWN_INTERVAL: 1.8,
   HAZARD_SPAWN_INTERVAL: 2.2,
