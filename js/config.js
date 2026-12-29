@@ -29,6 +29,12 @@ export const CONFIG = {
   HAZARD_DAMAGE: 25,
   ORB_SCORE: 100,
 
+  ORE_TYPES: [
+    { id: "aether", color: "#7ef2d4", rim: "#ffffff", shape: "diamond", score: 100 },
+    { id: "solar", color: "#ffd54f", rim: "#fff8e1", shape: "hexagon", score: 150 },
+    { id: "crimson", color: "#ff6ec7", rim: "#ffe3f4", shape: "circle", score: 200 },
+  ],
+
   // Visual palette (Steampunk Celestial)
   COLORS: {
     bgInner: "#121a30",

@@ -93,17 +93,20 @@ export class PlayerPod {
 }
 
 export class OrbitalEntity {
-  constructor({ ringIndex, angle, angularSpeed, radius, type }) {
+  constructor({ ringIndex, angle, angularSpeed, radius, type, ore = null }) {
     this.ringIndex = ringIndex;
     this.angle = angle;
     this.angularSpeed = angularSpeed;
     this.radius = radius;
     this.type = type; // "orb" | "hazard"
+    this.ore = ore;
+    this.pulse = Math.random() * Math.PI * 2;
     this.alive = true;
   }
 
   update(dt) {
     this.angle = (this.angle + this.angularSpeed * dt) % (Math.PI * 2);
+    this.pulse += dt * 4;
   }
 
   getPosition(cx, cy) {
@@ -117,13 +120,40 @@ export class OrbitalEntity {
     ctx.translate(pos.x, pos.y);
 
     if (this.type === "orb") {
-      ctx.beginPath();
-      ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
-      ctx.fillStyle = CONFIG.COLORS.orb;
-      ctx.fill();
+      const ore = this.ore || CONFIG.ORE_TYPES[0];
+      const r = this.radius + Math.sin(this.pulse) * 1.2;
+
+      ctx.fillStyle = ore.color;
+      ctx.strokeStyle = ore.rim;
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "#ffffff";
+
+      ctx.beginPath();
+      if (ore.shape === "diamond") {
+        ctx.moveTo(0, -r * 1.2);
+        ctx.lineTo(r * 1.1, 0);
+        ctx.lineTo(0, r * 1.2);
+        ctx.lineTo(-r * 1.1, 0);
+        ctx.closePath();
+      } else if (ore.shape === "hexagon") {
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const px = Math.cos(a) * r * 1.1;
+          const py = Math.sin(a) * r * 1.1;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      } else {
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+      }
+      ctx.fill();
       ctx.stroke();
+
+      // Inner bright core for clear visibility
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+      ctx.fillStyle = ore.rim;
+      ctx.fill();
     } else {
       ctx.rotate(this.angle * 2);
       ctx.fillStyle = CONFIG.COLORS.hazard;

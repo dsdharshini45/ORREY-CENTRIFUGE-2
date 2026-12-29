@@ -123,7 +123,7 @@ export class Game {
       if (dx * dx + dy * dy <= hitDist * hitDist) {
         if (entity.type === "orb") {
           entity.alive = false;
-          this.score += CONFIG.ORB_SCORE;
+          this.score += entity.ore ? entity.ore.score : CONFIG.ORB_SCORE;
         } else if (entity.type === "hazard" && this.player.invulnTimer === 0) {
           entity.alive = false;
           this.player.integrity = Math.max(
@@ -194,6 +194,11 @@ export class Game {
     const direction = ringIndex % 2 === 0 ? 1 : -1;
     const baseSpeed = type === "orb" ? 0.35 : 0.75 + ringIndex * 0.15;
 
+    const ore =
+      type === "orb"
+        ? CONFIG.ORE_TYPES[Math.floor(Math.random() * CONFIG.ORE_TYPES.length)]
+        : null;
+
     this.entities.push(
       new OrbitalEntity({
         ringIndex,
@@ -201,6 +206,7 @@ export class Game {
         angularSpeed: direction * baseSpeed,
         radius: type === "orb" ? 8 : 10,
         type,
+        ore,
       })
     );
   }
