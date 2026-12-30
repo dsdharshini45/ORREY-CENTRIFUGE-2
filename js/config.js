@@ -38,7 +38,7 @@ export const CONFIG = {
   COLLECTOR_RADIUS: 303,
   COLLECTOR_ARC_HALF: 0.24, // radians half-width for matching
   CURRENT_MODE_INTERVAL: 10.0, // seconds per EBB / FLOOD cycle
-  LEVEL_DURATION: 45, // seconds per level
+  LEVEL_DURATION: 180, // seconds per level (3 minutes)
   LEVEL_TARGET_ORES: 5, // base ores required to complete level 1
 
   // Visual palette (Steampunk Celestial)
